@@ -1,4 +1,4 @@
-"""
+r"""
  ________  ___      ___ _______   ___   _________  ________  ________  ___  ___  ________  _________  ________  ________  ________      
 |\   ____\|\  \    /  /|\  ___ \ |\  \ |\___   ___\\   __  \|\   ____\|\  \|\  \|\   __  \|\___   ___\\_____  \|\   __  \|\   ____\     
 \ \  \___|\ \  \  /  / | \   __/|\ \  \\|___ \  \_\ \  \|\  \ \  \___|\ \  \\\  \ \  \|\  \|___ \  \_|\|___/  /\ \  \|\  \ \  \___|_    
@@ -11,11 +11,17 @@
 
 import math
 
+
+def is_latin(char):
+    """Only A-Z and a-z can be shifted; other letters, such as Greek ones, stay as they are."""
+    return char.isascii() and char.isalpha()
+
+
 # Caesar Cipher
 def caesar_cipher(plaintext, key):
     ciphertext = ""
     for char in plaintext:
-        if char.isalpha():
+        if is_latin(char):
             if char.isupper():
                 encrypted_char = chr((ord(char) - ord('A') + key) % 26 + ord('A'))
             else:
@@ -33,18 +39,12 @@ def caesar_decipher(ciphertext, key):
 # Vigenere Cipher
 def vigenere_cipher(plaintext, key):
     ciphertext = ""
-    key_len = len(key)
-    for i, char in enumerate(plaintext):
-        if char.isalpha():
-            if char.isupper():
-                encrypted_char = chr(
-                    (ord(char) - ord('A') + ord(key[i % key_len].upper()) - ord('A')) % 26 + ord('A')
-                )
-            else:
-                encrypted_char = chr(
-                    (ord(char) - ord('a') + ord(key[i % key_len].lower()) - ord('a')) % 26 + ord('a')
-                )
-            ciphertext += encrypted_char
+    used = 0  # only letters use up the key, so spaces do not change the result
+    for char in plaintext:
+        if is_latin(char):
+            shift = ord(key[used % len(key)].upper()) - ord('A')
+            ciphertext += caesar_cipher(char, shift)
+            used += 1
         else:
             ciphertext += char
     return ciphertext
@@ -57,11 +57,9 @@ def vigenere_decipher(ciphertext, key):
 
 # Affine Cipher
 def affine_cipher(plaintext, a, b):
-    
-    
     ciphertext = ""
     for char in plaintext:
-        if char.isalpha():
+        if is_latin(char):
             if char.isupper():
                 encrypted_char = chr((a * (ord(char) - ord('A')) + b) % 26 + ord('A'))
             else:
@@ -92,103 +90,72 @@ def mod_inverse(a, m):
             return x
     return -1
 
+
+# The matrix without one row and one column
+def minor(matrix, row, column):
+    return [r[:column] + r[column + 1:] for i, r in enumerate(matrix) if i != row]
+
+
+def determinant(matrix):
+    if not matrix:
+        return 1
+    return sum((-1) ** j * matrix[0][j] * determinant(minor(matrix, 0, j)) for j in range(len(matrix)))
+
+
+# Function to calculate the inverse matrix modulo 26, or None if there is none
+def inverse_matrix(key):
+    size = len(key)
+    det_inv = mod_inverse(determinant(key) % 26, 26)
+    if det_inv == -1:
+        return None
+    # The adjugate matrix has rows and columns swapped
+    return [[(-1) ** (i + j) * determinant(minor(key, j, i)) * det_inv % 26 for j in range(size)] for i in range(size)]
+
+
 # Function to encrypt plaintext using Hill Cipher
 def hill_cipher(plaintext, key):
     size = len(key)
+    # The cipher only knows the letters A-Z, and works on blocks: fill up the last one with X
+    letters = [ord(ch) - ord('A') for ch in plaintext.upper() if is_latin(ch)]
+    while len(letters) % size != 0:
+        letters.append(ord('X') - ord('A'))
     ciphertext = ""
-    for i in range(0, len(plaintext), size):
-        # Convert a block of plaintext letters to their respective numerical values
-        block = [ord(ch) - ord('A') for ch in plaintext[i:i+size]]
-        # Apply the key matrix multiplication
-        encrypted_block = []
-        for j in range(size):
-            value = 0
-            for k in range(size):
-                value += key[j][k] * block[k]
-            encrypted_block.append(value % 26)
-        # Convert the numerical values back to letters
-        encrypted_text = ''.join(chr(num + ord('A')) for num in encrypted_block)
-        ciphertext += encrypted_text
+    for i in range(0, len(letters), size):
+        block = letters[i:i + size]
+        for row in key:
+            ciphertext += chr(sum(k * n for k, n in zip(row, block)) % 26 + ord('A'))
     return ciphertext
+
 
 # Function to decrypt ciphertext using Hill Cipher
 def hill_decipher(ciphertext, key):
-    size = len(key)
-    decrypted_text = ""
-    # Calculate the determinant and modulo inverse of the determinant
-    det = key[0][0] * key[1][1] - key[0][1] * key[1][0]
-    det %= 26
-    det_inv = mod_inverse(det, 26)
-    if det_inv == -1:
+    inverse = inverse_matrix(key)
+    if inverse is None:
         print("Invalid key! The determinant has no modulo inverse.")
-        return decrypted_text
-    # Calculate the adjugate matrix of the key
-    adjugate_key = [[key[1][1], -key[0][1]], [-key[1][0], key[0][0]]]
-    for i in range(size):
-        for j in range(size):
-            adjugate_key[i][j] *= det_inv
-            adjugate_key[i][j] %= 26
-    for i in range(0, len(ciphertext), size):
-        # Convert a block of ciphertext letters to their respective numerical values
-        block = [ord(ch) - ord('A') for ch in ciphertext[i:i+size]]
-        # Apply the adjugate key matrix multiplication
-        decrypted_block = []
-        for j in range(size):
-            value = 0
-            for k in range(size):
-                value += adjugate_key[j][k] * block[k]
-            decrypted_block.append(value % 26)
-        # Convert the numerical values back to letters
-        decrypted_text += ''.join(chr(num + ord('A')) for num in decrypted_block)
-    return decrypted_text
+        return ""
+    return hill_cipher(ciphertext, inverse)
 
 
 # Substitution Cipher
 def substitution_cipher(plaintext, substitution_key):
     ciphertext = ""
     for char in plaintext:
-        if char.isalpha():
-            if char.isalpha():
-            # Encrypt only alphabetical characters
-                char = char.upper()
-                ciphertext += substitution_key.get(char, char)
+        if is_latin(char):
+            char = char.upper()
+            ciphertext += substitution_key.get(char, char)
         else:
             ciphertext += char
     return ciphertext
 
 
 def substitution_decipher(ciphertext, substitution_key):
-    decrypted_message = ""
-    for char in ciphertext:
-        if char.isalpha():
-            # Decrypt only alphabetical characters
-            char = char.upper()
-            for k, v in substitution_key.items():
-                if v == char:
-                    decrypted_message += k
-                    break
-        else:
-            decrypted_message += char
-    return decrypted_message
+    return substitution_cipher(ciphertext, {v: k for k, v in substitution_key.items()})
 
 
 # One-Time Pad (OTP)
 def one_time_pad(plaintext, otp_key):
-    ciphertext = ""
-    for i, char in enumerate(plaintext):
-        if char.isalpha():
-            if char.isupper():
-                encrypted_char = chr(
-                    (ord(char) - ord('A') + ord(otp_key[i % len(otp_key)].upper()) - ord('A')) % 26 + ord('A')
-                )
-            else:
-                encrypted_char = chr(
-                    (ord(char) - ord('a') + ord(otp_key[i % len(otp_key)].lower()) - ord('a')) % 26 + ord('a')
-                )
-            ciphertext += encrypted_char
-        else:
-            ciphertext += char
-    return ciphertext
+    # The same calculation as Vigenere: it is the key that makes the difference
+    return vigenere_cipher(plaintext, otp_key)
 
 
 def one_time_pad_decipher(ciphertext, otp_key):
@@ -217,7 +184,7 @@ def menu(algorithm, plaintext):
 
         elif algorithm == 2:
             key = input("Enter the key for Vigenere Cipher: ")
-            while not key.isalpha():
+            while not (key.isascii() and key.isalpha()):
                 error_menu(plaintext, algorithm)
             ciphertext = vigenere_cipher(plaintext, key)
             print("Ciphertext:", ciphertext)
@@ -257,7 +224,7 @@ def menu(algorithm, plaintext):
         elif algorithm == 4:
             key = []
             key_size = input("Enter the size of the key matrix for Hill Cipher: ")
-            while not key_size.isdigit():
+            while not key_size.isdigit() or int(key_size) == 0:
                 print("\nError: No numbers were given\n")
                 error_menu(plaintext, algorithm)
             key_size = int(key_size)
@@ -271,6 +238,9 @@ def menu(algorithm, plaintext):
                     element = int(element)
                     row.append(element)
                 key.append(row)
+            while inverse_matrix(key) is None:
+                print("\nWrong key: a message encrypted with it could not be decrypted\n")
+                error_menu(plaintext, algorithm)
             ciphertext = hill_cipher(plaintext, key)
             print("Ciphertext:", ciphertext)
             choice = input("Do you want to decipher the ciphertext? (y/n): ")
@@ -287,9 +257,10 @@ def menu(algorithm, plaintext):
             for i in range(26):
                 char = chr(ord('A') + i)
                 substitution = input(f"Enter substitution for {char}: ")
-                while not substitution.isalpha():
+                while not (len(substitution) == 1 and is_latin(substitution)) or substitution.upper() in substitution_key.values():
+                    print("\nError: Give one letter that was not used before\n")
                     error_menu(plaintext, algorithm)
-                substitution_key[char] = substitution
+                substitution_key[char] = substitution.upper()
             ciphertext = substitution_cipher(plaintext, substitution_key)
             print("Ciphertext:", ciphertext)
             choice = input("Do you want to decipher the ciphertext? (y/n): ")
@@ -302,7 +273,7 @@ def menu(algorithm, plaintext):
 
         elif algorithm == 6:
             otp_key = input("Enter the OTP key: ")
-            while not otp_key.isalpha():
+            while not (otp_key.isascii() and otp_key.isalpha()):
                 error_menu(plaintext, algorithm)
             ciphertext = one_time_pad(plaintext, otp_key)
             print("Ciphertext:", ciphertext)
@@ -362,6 +333,8 @@ def error_menu(plaintext, algorithm):
         print("Exiting the program...")
         exit()
 
-main()
+
+if __name__ == "__main__":
+    main()
 
 

@@ -1,24 +1,11 @@
-"""Tests for cipher.py. Run with: python -m unittest discover tests
-
-A test marked expectedFailure describes a known bug. Remove the mark together with the bug.
-"""
+"""Tests for cipher.py. Run with: python -m unittest discover tests"""
 import pathlib
-import types
+import sys
 import unittest
 
-SCRIPT = pathlib.Path(__file__).resolve().parent.parent / "cipher.py"
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent.parent))
+import cipher
 
-
-def load():
-    """The script asks its questions as soon as it is loaded, so leave out its last line."""
-    source = SCRIPT.read_text(encoding="utf-8").rstrip()
-    assert source.endswith("\nmain()")
-    module = types.ModuleType("cipher")
-    exec(compile(source[: -len("main()")], str(SCRIPT), "exec"), module.__dict__)
-    return module
-
-
-cipher = load()
 TEXT = "Attack at dawn, 05:30!"
 
 
@@ -30,10 +17,9 @@ class Caesar(unittest.TestCase):
         for key in (0, 1, 25, 26, 1000):
             self.assertEqual(cipher.caesar_decipher(cipher.caesar_cipher(TEXT, key), key), TEXT)
 
-    @unittest.expectedFailure
-    def test_known_bug_greek_text_survives(self):
-        # isalpha() is also true for Greek letters, which are then turned into random Latin ones
-        self.assertEqual(cipher.caesar_decipher(cipher.caesar_cipher("Καλημέρα", 3), 3), "Καλημέρα")
+    def test_greek_text_survives(self):
+        for secret in (cipher.caesar_cipher("Καλημέρα", 3), cipher.affine_cipher("Καλημέρα", 5, 8), cipher.vigenere_cipher("Καλημέρα", "KEY")):
+            self.assertEqual(secret, "Καλημέρα")
 
 
 class Vigenere(unittest.TestCase):
@@ -43,9 +29,8 @@ class Vigenere(unittest.TestCase):
     def test_round_trip(self):
         self.assertEqual(cipher.vigenere_decipher(cipher.vigenere_cipher(TEXT, "Lemon"), "Lemon"), TEXT)
 
-    @unittest.expectedFailure
-    def test_known_bug_spaces_do_not_use_up_the_key(self):
-        # The website gives LXFOPV EF RNHR here, so the two versions cannot read each other's messages
+    def test_spaces_do_not_use_up_the_key(self):
+        # The same answer as on the website
         self.assertEqual(cipher.vigenere_cipher("ATTACK AT DAWN", "LEMON"), "LXFOPV EF RNHR")
 
 
@@ -73,15 +58,20 @@ class Hill(unittest.TestCase):
                     key = [[a, 7], [4, d]]
                     self.assertEqual(cipher.hill_decipher(cipher.hill_cipher("HELP", key), key), "HELP")
 
-    @unittest.expectedFailure
-    def test_known_bug_3x3_round_trip(self):
-        # Any size can be entered, but the inverse is only calculated for 2x2
+    def test_larger_keys(self):
         key = [[6, 24, 1], [13, 16, 10], [20, 17, 15]]
-        self.assertEqual(cipher.hill_decipher(cipher.hill_cipher("ACT", key), key), "ACT")
+        self.assertEqual(cipher.hill_cipher("ACT", key), "POH")
+        self.assertEqual(cipher.hill_decipher("POH", key), "ACT")
+        key = [[3, 3, 0, 1], [2, 5, 0, 0], [0, 4, 1, 0], [0, 0, 0, 1]]
+        self.assertEqual(cipher.hill_decipher(cipher.hill_cipher("HELPLESS", key), key), "HELPLESS")
 
-    @unittest.expectedFailure
-    def test_known_bug_odd_length_does_not_crash(self):
-        cipher.hill_cipher("ABC", [[3, 3], [2, 5]])
+    def test_ordinary_text(self):
+        key = [[3, 3], [2, 5]]
+        self.assertEqual(cipher.hill_decipher(cipher.hill_cipher("Help me, 3 cats! γάτα", key), key), "HELPMECATS")
+        self.assertEqual(cipher.hill_decipher(cipher.hill_cipher("abc", key), key), "ABCX")
+
+    def test_knows_a_key_without_inverse(self):
+        self.assertIsNone(cipher.inverse_matrix([[6, 24], [1, 13]]))
 
 
 class Substitution(unittest.TestCase):
