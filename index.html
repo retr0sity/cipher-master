@@ -614,7 +614,7 @@
                             <input type="number" id="hillSize" value="2" min="2" max="4" onchange="generateHillMatrix()">
                             <h3>🔑 Key Matrix</h3>
                             <div id="hillMatrix"></div>
-                            <small style="color: #88ff88;">Message length must be divisible by matrix size</small>
+                            <small style="color: #88ff88;">Only letters A-Z are kept, and X fills up the last block</small>
                         </div>
                     `;
                     generateHillMatrix();
@@ -644,15 +644,18 @@
         }
 
         function generateHillMatrix() {
-            const size = parseInt(document.getElementById('hillSize').value);
+            // Someone can also type a size that the arrows do not reach
+            const size = Math.min(4, Math.max(2, parseInt(document.getElementById('hillSize').value) || 2));
+            document.getElementById('hillSize').value = size;
             const container = document.getElementById('hillMatrix');
             let html = '<div class="matrix-input">';
             
             for (let i = 0; i < size; i++) {
                 html += '<div class="matrix-row">';
                 for (let j = 0; j < size; j++) {
-                    const defaultVal = (i === j) ? 1 : 0;
-                    html += `<input type="number" id="hill_${i}_${j}" value="${i===0&&j===0?6:i===0&&j===1?24:i===1&&j===0?1:i===1&&j===1?13:defaultVal}" min="0" max="25">`;
+                    // This key has an inverse in every size
+                    const defaultVal = i < 2 && j < 2 ? [[3, 3], [2, 5]][i][j] : (i === j) ? 1 : 0;
+                    html += `<input type="number" id="hill_${i}_${j}" value="${defaultVal}" min="0" max="25">`;
                 }
                 html += '</div>';
             }
@@ -770,11 +773,10 @@
                 text += 'X';
             }
             
-            let matrix = keyMatrix;
-            if (decrypt) {
-                matrix = getInverseMatrix(keyMatrix);
-                if (!matrix) return "Error: Matrix not invertible";
-            }
+            // Also when encrypting: without an inverse nobody could ever read the message
+            const inverse = getInverseMatrix(keyMatrix);
+            if (!inverse) return "Error: This key has no inverse, so the message could not be decrypted";
+            const matrix = decrypt ? inverse : keyMatrix;
             
             let result = '';
             for (let i = 0; i < text.length; i += size) {
@@ -786,7 +788,7 @@
                     for (let k = 0; k < size; k++) {
                         sum += matrix[j][k] * block[k];
                     }
-                    encrypted.push(sum % 26);
+                    encrypted.push(mod26(sum));
                 }
                 
                 result += encrypted.map(n => String.fromCharCode(n + 65)).join('');
@@ -794,19 +796,28 @@
             return result;
         }
 
+        // Like %, but never negative
+        function mod26(n) {
+            return ((n % 26) + 26) % 26;
+        }
+
+        // The matrix without one row and one column
+        function minor(matrix, row, column) {
+            return matrix.filter((_, i) => i !== row).map(r => r.filter((_, j) => j !== column));
+        }
+
+        function determinant(matrix) {
+            if (matrix.length === 0) return 1;
+            return mod26(matrix[0].reduce((sum, n, j) => sum + (j % 2 ? -1 : 1) * n * determinant(minor(matrix, 0, j)), 0));
+        }
+
+        // The inverse modulo 26, or null if there is none
         function getInverseMatrix(matrix) {
-            const size = matrix.length;
-            if (size !== 2) return null; // Only supporting 2x2 for now
-            
-            const det = (matrix[0][0] * matrix[1][1] - matrix[0][1] * matrix[1][0]) % 26;
-            const detInv = modInverse((det + 26) % 26, 26);
-            
+            const detInv = modInverse(determinant(matrix), 26);
             if (detInv === -1) return null;
-            
-            return [
-                [(matrix[1][1] * detInv) % 26, (-matrix[0][1] * detInv + 26) % 26],
-                [(-matrix[1][0] * detInv + 26) % 26, (matrix[0][0] * detInv) % 26]
-            ];
+            // The adjugate matrix has rows and columns swapped
+            return matrix.map((row, i) => row.map((_, j) =>
+                mod26(((i + j) % 2 ? -1 : 1) * determinant(minor(matrix, j, i)) * detInv)));
         }
 
         function substitutionCipher(text, subKey, decrypt = false) {

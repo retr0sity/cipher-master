@@ -7,7 +7,7 @@
 - **Caesar Cipher**: A basic shift cipher that shifts each character in the plaintext by a specified key.
 - **Vigenere Cipher**: Uses a keyword to shift characters, offering a more complex encryption method than Caesar.
 - **Affine Cipher**: An encryption method that combines both multiplicative and additive keys for character transformations.
-- **Hill Cipher**: A polygraphic cipher using matrix multiplication to encrypt character blocks.
+- **Hill Cipher**: A polygraphic cipher using matrix multiplication to encrypt character blocks. It keeps only the letters A-Z, and fills up the last block with X.
 - **Substitution Cipher**: A monoalphabetic cipher where each letter is substituted with a unique character based on a given key.
 - **One-Time Pad (OTP)**: A theoretically unbreakable cipher that uses a unique key equal in length to the plaintext.
 
@@ -19,17 +19,17 @@ Ensure that you have **Python 3.x** installed on your system. CipherMaster is a 
 
 ### Installation
 
-1. Clone this repository or download `CipherMaster.py` directly:
+1. Clone this repository or download `cipher.py` directly:
 
     ```bash
-    git clone https://github.com/yourusername/ciphermaster.git
-    cd ciphermaster
+    git clone https://github.com/retr0sity/cipher-master.git
+    cd cipher-master
     ```
 
 2. Run the program:
 
     ```bash
-    python ciphermaster.py
+    python cipher.py
     ```
 
 ### Usage

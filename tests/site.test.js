@@ -1,10 +1,10 @@
 // Tests for the web version. Run with: node --test tests/site.test.js
-// A test marked "todo" describes a known bug: it is reported, but does not fail the run.
 const { test } = require('node:test'), assert = require('node:assert/strict');
 const fs = require('fs'), path = require('path'), vm = require('vm');
 const html = fs.readFileSync(path.join(__dirname, '../index.html'), 'utf8');
 
-const element = () => ({ value: '', innerHTML: '', textContent: '', style: {}, classList: { add() {}, remove() {}, toggle() {} } });
+const elements = {};
+const element = (id) => (elements[id] ??= { value: '', innerHTML: '', textContent: '', style: {}, classList: { add() {}, remove() {}, toggle() {} } });
 const page = vm.createContext({ window: {}, document: { getElementById: element, querySelectorAll: () => [], addEventListener() {}, body: { style: {} } } });
 vm.runInContext(html.match(/<script>([\s\S]*)<\/script>/)[1], page);
 
@@ -33,7 +33,7 @@ test('Hill, encrypting', () => {
   assert.equal(page.hillCipher('ACT', [[6, 24, 1], [13, 16, 10], [20, 17, 15]]), 'POH');
 });
 
-test('Hill, decrypting with every valid 2x2 key', { todo: 'most valid keys give broken characters: the inverse matrix gets negative numbers' }, () => {
+test('Hill, decrypting with every valid 2x2 key', () => {
   let failed = 0, total = 0;
   for (let a = 0; a < 26; a++) for (let b = 0; b < 26; b++) for (let c = 0; c < 26; c++) for (let d = 0; d < 26; d++) {
     const det = mod(a * d - b * c);
@@ -44,13 +44,24 @@ test('Hill, decrypting with every valid 2x2 key', { todo: 'most valid keys give 
   assert.equal(failed, 0, `${failed} of ${total} valid keys do not give the message back`);
 });
 
-test('Hill, the key the page starts with can be decrypted', { todo: '6 24 / 1 13 has no inverse' }, () => {
-  const key = [[6, 24], [1, 13]];
-  assert.equal(page.hillCipher(page.hillCipher('HELP', key), key, true), 'HELP');
+test('Hill, the key the page starts with can be decrypted, in every size', () => {
+  for (const [typed, size] of [[2, 2], [3, 3], [4, 4], [1, 2], [9, 4], ['', 2]]) {
+    element('hillSize').value = typed;
+    page.generateHillMatrix();
+    const numbers = [...element('hillMatrix').innerHTML.matchAll(/value="(\d+)"/g)].map((m) => Number(m[1]));
+    assert.equal(numbers.length, size * size);
+    const key = Array.from({ length: size }, (_, i) => numbers.slice(i * size, (i + 1) * size));
+    assert.equal(page.hillCipher(page.hillCipher('HELPLESSCATS', key), key, true), 'HELPLESSCATS');
+  }
 });
 
-test('Hill, decrypting 3x3', { todo: 'the page offers sizes up to 4, but only 2x2 can be decrypted' }, () => {
+test('Hill, decrypting 3x3', () => {
   assert.equal(page.hillCipher('POH', [[6, 24, 1], [13, 16, 10], [20, 17, 15]], true), 'ACT');
+});
+
+test('Hill, refuses a key that cannot be decrypted, or that is incomplete', () => {
+  for (const key of [[[6, 24], [1, 13]], [[NaN, 3], [2, 5]]])
+    for (const decrypt of [false, true]) assert.match(page.hillCipher('HELP', key, decrypt), /^Error/);
 });
 
 test('Substitution', () => {
