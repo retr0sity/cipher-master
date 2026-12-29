@@ -1,998 +1,109 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Cipher Master - Interactive Cryptography Tool</title>
-    <style>
-        * {
-            margin: 0;
-            padding: 0;
-            box-sizing: border-box;
-        }
-
-        body {
-            font-family: 'Courier New', monospace;
-            background: linear-gradient(135deg, #0f0c29, #302b63, #24243e);
-            color: #00ff00;
-            min-height: 100vh;
-            padding: 20px;
-        }
-
-        .container {
-            max-width: 1200px;
-            margin: 0 auto;
-        }
-
-        header {
-            text-align: center;
-            margin-bottom: 30px;
-            padding: 30px;
-            background: rgba(0, 0, 0, 0.5);
-            border: 2px solid #00ff00;
-            border-radius: 10px;
-            box-shadow: 0 0 20px rgba(0, 255, 0, 0.3);
-        }
-
-        .info-button {
-            position: fixed;
-            top: 30px;
-            right: 30px;
-            background: rgba(0, 255, 0, 0.3);
-            border: 2px solid #00ff00;
-            color: #00ff00;
-            width: 50px;
-            height: 50px;
-            border-radius: 50%;
-            cursor: pointer;
-            font-size: 24px;
-            font-weight: bold;
-            transition: all 0.3s;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            z-index: 100;
-            box-shadow: 0 0 15px rgba(0, 255, 0, 0.4);
-        }
-
-        .info-button:hover {
-            background: rgba(0, 255, 0, 0.4);
-            box-shadow: 0 0 20px rgba(0, 255, 0, 0.6);
-            transform: scale(1.1);
-        }
-
-        .modal {
-            display: none;
-            position: fixed;
-            z-index: 1000;
-            left: 0;
-            top: 0;
-            width: 100%;
-            height: 100%;
-            background: rgba(0, 0, 0, 0.9);
-            overflow-y: auto;
-        }
-
-        .modal.active {
-            display: block;
-        }
-
-        .modal-content {
-            background: linear-gradient(135deg, #0f0c29, #302b63, #24243e);
-            margin: 2% auto;
-            padding: 30px;
-            border: 3px solid #00ff00;
-            border-radius: 15px;
-            width: 90%;
-            max-width: 900px;
-            max-height: 90vh;
-            overflow-y: auto;
-            box-shadow: 0 0 50px rgba(0, 255, 0, 0.5);
-        }
-
-        .modal-header {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            margin-bottom: 30px;
-            padding-bottom: 20px;
-            border-bottom: 2px solid #00ff00;
-        }
-
-        .modal-header h2 {
-            color: #00ff00;
-            font-size: 2em;
-            text-shadow: 0 0 10px #00ff00;
-        }
-
-        .close-button {
-            background: rgba(255, 0, 0, 0.2);
-            border: 2px solid #ff0000;
-            color: #ff0000;
-            width: 40px;
-            height: 40px;
-            border-radius: 50%;
-            cursor: pointer;
-            font-size: 24px;
-            font-weight: bold;
-            transition: all 0.3s;
-        }
-
-        .close-button:hover {
-            background: rgba(255, 0, 0, 0.4);
-            box-shadow: 0 0 20px rgba(255, 0, 0, 0.6);
-            transform: scale(1.1);
-        }
-
-        .cipher-details {
-            margin-bottom: 30px;
-            padding: 20px;
-            background: rgba(0, 0, 0, 0.5);
-            border: 2px solid #00ff00;
-            border-radius: 10px;
-        }
-
-        .cipher-details h3 {
-            color: #00ff00;
-            font-size: 1.5em;
-            margin-bottom: 15px;
-            text-shadow: 0 0 5px #00ff00;
-        }
-
-        .cipher-details h4 {
-            color: #00ffff;
-            margin-top: 15px;
-            margin-bottom: 10px;
-            font-size: 1.1em;
-        }
-
-        .cipher-details p {
-            color: #88ff88;
-            line-height: 1.6;
-            margin-bottom: 10px;
-        }
-
-        .cipher-details code {
-            background: rgba(0, 255, 0, 0.1);
-            padding: 2px 8px;
-            border-radius: 3px;
-            color: #00ff00;
-            font-family: 'Courier New', monospace;
-        }
-
-        .example-box {
-            background: rgba(0, 255, 255, 0.05);
-            border: 1px solid #00ffff;
-            padding: 15px;
-            border-radius: 5px;
-            margin: 10px 0;
-        }
-
-        .example-box strong {
-            color: #00ffff;
-        }
-
-        .modal-content::-webkit-scrollbar {
-            width: 10px;
-        }
-
-        .modal-content::-webkit-scrollbar-track {
-            background: rgba(0, 0, 0, 0.5);
-            border-radius: 10px;
-        }
-
-        .modal-content::-webkit-scrollbar-thumb {
-            background: #00ff00;
-            border-radius: 10px;
-        }
-
-        .modal-content::-webkit-scrollbar-thumb:hover {
-            background: #00ff88;
-        }
-
-        .ascii-art {
-            font-size: 8px;
-            line-height: 8px;
-            color: #00ff00;
-            white-space: pre;
-            overflow-x: auto;
-            margin-bottom: 20px;
-        }
-
-        h1 {
-            font-size: 2.5em;
-            text-shadow: 0 0 10px #00ff00;
-            margin-bottom: 10px;
-        }
-
-        .subtitle {
-            color: #88ff88;
-            font-size: 1.1em;
-        }
-
-        .main-content {
-            display: grid;
-            grid-template-columns: 1fr 1fr;
-            gap: 20px;
-            margin-bottom: 20px;
-        }
-
-        .panel {
-            background: rgba(0, 0, 0, 0.7);
-            border: 2px solid #00ff00;
-            border-radius: 10px;
-            padding: 20px;
-            box-shadow: 0 0 15px rgba(0, 255, 0, 0.2);
-        }
-
-        .panel h2 {
-            color: #00ff00;
-            margin-bottom: 15px;
-            text-shadow: 0 0 5px #00ff00;
-        }
-
-        .cipher-select {
-            display: grid;
-            grid-template-columns: repeat(2, 1fr);
-            gap: 10px;
-            margin-bottom: 20px;
-        }
-
-        .cipher-btn {
-            background: rgba(0, 255, 0, 0.1);
-            border: 2px solid #00ff00;
-            color: #00ff00;
-            padding: 15px;
-            cursor: pointer;
-            border-radius: 5px;
-            font-family: 'Courier New', monospace;
-            font-size: 14px;
-            transition: all 0.3s;
-            text-align: center;
-        }
-
-        .cipher-btn:hover {
-            background: rgba(0, 255, 0, 0.2);
-            box-shadow: 0 0 15px rgba(0, 255, 0, 0.5);
-        }
-
-        .cipher-btn.active {
-            background: rgba(0, 255, 0, 0.3);
-            box-shadow: 0 0 20px rgba(0, 255, 0, 0.6);
-        }
-
-        textarea {
-            width: 100%;
-            min-height: 150px;
-            background: rgba(0, 0, 0, 0.5);
-            border: 2px solid #00ff00;
-            border-radius: 5px;
-            color: #00ff00;
-            padding: 15px;
-            font-family: 'Courier New', monospace;
-            font-size: 14px;
-            resize: vertical;
-            margin-bottom: 15px;
-        }
-
-        textarea::placeholder {
-            color: #88ff88;
-        }
-
-        .key-input-section {
-            margin-bottom: 20px;
-            padding: 15px;
-            background: rgba(0, 255, 0, 0.05);
-            border-radius: 5px;
-            border: 1px solid #00ff00;
-        }
-
-        .key-input-section h3 {
-            color: #00ff00;
-            margin-bottom: 10px;
-            font-size: 1.1em;
-        }
-
-        input[type="text"],
-        input[type="number"] {
-            width: 100%;
-            background: rgba(0, 0, 0, 0.5);
-            border: 2px solid #00ff00;
-            border-radius: 5px;
-            color: #00ff00;
-            padding: 10px;
-            font-family: 'Courier New', monospace;
-            margin-bottom: 10px;
-        }
-
-        .matrix-input {
-            display: grid;
-            gap: 10px;
-            margin-top: 10px;
-        }
-
-        .matrix-row {
-            display: flex;
-            gap: 10px;
-        }
-
-        .matrix-row input {
-            flex: 1;
-            text-align: center;
-        }
-
-        .substitution-grid {
-            display: grid;
-            grid-template-columns: repeat(6, 1fr);
-            gap: 10px;
-            margin-top: 10px;
-        }
-
-        .sub-pair {
-            display: flex;
-            align-items: center;
-            gap: 5px;
-        }
-
-        .sub-pair label {
-            color: #00ff00;
-            min-width: 20px;
-        }
-
-        .sub-pair input {
-            width: 40px;
-            text-align: center;
-            padding: 5px;
-            margin: 0;
-        }
-
-        button {
-            background: rgba(0, 255, 0, 0.2);
-            border: 2px solid #00ff00;
-            color: #00ff00;
-            padding: 15px 30px;
-            cursor: pointer;
-            border-radius: 5px;
-            font-family: 'Courier New', monospace;
-            font-size: 16px;
-            font-weight: bold;
-            transition: all 0.3s;
-            width: 100%;
-            margin-bottom: 10px;
-        }
-
-        button:hover {
-            background: rgba(0, 255, 0, 0.3);
-            box-shadow: 0 0 20px rgba(0, 255, 0, 0.6);
-        }
-
-        .result {
-            background: rgba(0, 0, 0, 0.5);
-            border: 2px solid #00ff00;
-            border-radius: 5px;
-            padding: 15px;
-            min-height: 100px;
-            color: #00ff00;
-            word-wrap: break-word;
-            font-family: 'Courier New', monospace;
-        }
-
-        .info-box {
-            background: rgba(0, 255, 0, 0.05);
-            border: 1px solid #00ff00;
-            border-radius: 5px;
-            padding: 15px;
-            margin-top: 20px;
-            color: #88ff88;
-        }
-
-        .info-box h3 {
-            color: #00ff00;
-            margin-bottom: 10px;
-        }
-
-        .hidden {
-            display: none;
-        }
-
-        .github-link {
-            text-align: center;
-            margin-top: 20px;
-            padding: 15px;
-            background: rgba(0, 0, 0, 0.5);
-            border: 2px solid #00ff00;
-            border-radius: 10px;
-        }
-
-        .github-link a {
-            color: #00ff00;
-            text-decoration: none;
-            font-weight: bold;
-            text-shadow: 0 0 5px #00ff00;
-        }
-
-        @media (max-width: 968px) {
-            .main-content {
-                grid-template-columns: 1fr;
-            }
-            .cipher-select {
-                grid-template-columns: 1fr;
-            }
-            .ascii-art {
-                font-size: 6px;
-            }
-        }
-    </style>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cipher Master: six classical ciphers, letter by letter</title>
+<meta name="description" content="Encrypt and decrypt with the Caesar, Vigenère, affine, Hill and substitution ciphers and the one-time pad, and see what happens to every letter.">
+<meta property="og:title" content="Cipher Master">
+<meta property="og:description" content="Six classical ciphers you can try in the browser. See what happens to every letter.">
+<meta property="og:image" content="https://retr0sity.github.io/cipher-master/preview.png">
+<meta property="og:url" content="https://retr0sity.github.io/cipher-master/">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="preload" href="fonts/schibsted-grotesk.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css">
+<script src="ciphers.js" defer></script>
+<script src="page.js" defer></script>
 </head>
 <body>
-    <div class="info-button" onclick="openModal()">i</div>
+<header class="top wrap">
+  <a class="name" href="#start">Cipher Master</a>
+  <nav><a href="#how">How it works</a><a href="#run">Run it</a><a href="https://github.com/retr0sity/cipher-master">Code</a></nav>
+</header>
 
-    <div class="modal" id="infoModal">
-        <div class="modal-content">
-            <div class="modal-header">
-                <h2>🔐 Cipher Master - Documentation</h2>
-                <button class="close-button" onclick="closeModal()">×</button>
-            </div>
-            
-            <div class="cipher-details">
-                <h3>About Cipher Master</h3>
-                <p>Cipher Master is an interactive cryptography tool that allows you to encrypt and decrypt messages using various classical cipher algorithms. This tool is designed for educational purposes to help understand the fundamentals of cryptography.</p>
-                
-                <h4>Supported Ciphers</h4>
-                <p>The tool currently supports six different cipher algorithms:</p>
-                
-                <h4>1. Caesar Cipher</h4>
-                <p>A simple substitution cipher where each letter is shifted by a fixed number of positions in the alphabet.</p>
-                <div class="example-box">
-                    <strong>Example:</strong> With shift 3, A→D, B→E, C→F, etc.
-                </div>
-                
-                <h4>2. Vigenère Cipher</h4>
-                <p>A polyalphabetic cipher that uses a keyword to shift letters by different amounts, making it more secure than the Caesar cipher.</p>
-                
-                <h4>3. Affine Cipher</h4>
-                <p>Uses modular arithmetic with two keys: a multiplicative key 'a' and an additive key 'b'. The encryption formula is: E(x) = (ax + b) mod 26.</p>
-                
-                <h4>4. Hill Cipher</h4>
-                <p>A polygraphic substitution cipher based on linear algebra that uses matrix multiplication for encryption.</p>
-                
-                <h4>5. Substitution Cipher</h4>
-                <p>Each letter of the alphabet is replaced with another letter according to a fixed substitution table.</p>
-                
-                <h4>6. One-Time Pad (OTP)</h4>
-                <p>Theoretically unbreakable when used correctly. Uses a random key that is at least as long as the message and is never reused.</p>
-                
-                <h4>Usage Instructions</h4>
-                <p>1. Select a cipher algorithm from the buttons</p>
-                <p>2. Enter your text in the input area</p>
-                <p>3. Provide the required key(s) for the selected cipher</p>
-                <p>4. Click "ENCRYPT" or "DECRYPT" to process your message</p>
-                <p>5. View the result in the output area</p>
-            </div>
+<main id="start">
+<section class="hero wrap">
+  <h1>Six classical ciphers, letter by letter</h1>
+  <p class="lead">A cipher turns a message into something unreadable, and a key turns it back. These six are old, and simple enough to do on paper.</p>
+</section>
+
+<section class="wrap">
+  <p class="try">Write a message and choose a cipher. Then point at a letter below the result to see how it was calculated.</p>
+  <div class="demo">
+    <div class="tabs" id="tabs" role="group" aria-label="Cipher"></div>
+    <div class="desk">
+      <div>
+        <label for="message" id="messageLabel">Message</label>
+        <textarea id="message" rows="3" spellcheck="false" autocomplete="off">Meet me at the old bridge</textarea>
+      </div>
+      <div id="key" class="key"></div>
+      <div>
+        <h2 class="label" id="resultLabel">Encrypted</h2>
+        <output id="result" for="message"></output>
+        <div class="buttons">
+          <button class="main" id="swap">Decrypt this</button>
+          <button id="copy">Copy</button>
         </div>
+      </div>
     </div>
-
-    <div class="container">
-        <header>
-            <div class="ascii-art">
- ________  ___  ________  ___  ___  _______   ________          _____ ______   ________  ________  _________  _______   ________     
-|\   ____\|\  \|\   __  \|\  \|\  \|\  ___ \ |\   __  \        |\   _ \  _   \|\   __  \|\   ____\|\___   ___\\  ___ \ |\   __  \    
-\ \  \___|\ \  \ \  \|\  \ \  \\\  \ \   __/|\ \  \|\  \       \ \  \\\__\ \  \ \  \|\  \ \  \___|\|___ \  \_\ \   __/|\ \  \|\  \   
- \ \  \    \ \  \ \   ____\ \   __  \ \  \_|/_\ \   _  _\       \ \  \\|__| \  \ \   __  \ \_____  \   \ \  \ \ \  \_|/_\ \   _  _\  
-  \ \  \____\ \  \ \  \___|\ \  \ \  \ \  \_|\ \ \  \\  \|       \ \  \    \ \  \ \  \ \  \|____|\  \   \ \  \ \ \  \_|\ \ \  \\  \| 
-   \ \_______\ \__\ \__\    \ \__\ \__\ \_______\ \__\\ _\        \ \__\    \ \__\ \__\ \__\____\_\  \   \ \__\ \ \_______\ \__\\ _\ 
-    \|_______|\|__|\|__|     \|__|\|__|\|_______|\|__|\|__|        \|__|     \|__|\|__|\|__|\_________\   \|__|  \|_______|\|__|\|__|
-                                                                                             \|_________|                              
-            </div>
-            <p class="subtitle">Interactive Cryptography Tool - Encrypt & Decrypt Messages</p>
-        </header>
-
-        <div class="main-content">
-            <div class="panel">
-                <h2>⚙ Select Cipher Algorithm</h2>
-                <div class="cipher-select">
-                    <button class="cipher-btn active" onclick="selectCipher(1)">1. Caesar Cipher</button>
-                    <button class="cipher-btn" onclick="selectCipher(2)">2. Vigenère Cipher</button>
-                    <button class="cipher-btn" onclick="selectCipher(3)">3. Affine Cipher</button>
-                    <button class="cipher-btn" onclick="selectCipher(4)">4. Hill Cipher</button>
-                    <button class="cipher-btn" onclick="selectCipher(5)">5. Substitution Cipher</button>
-                    <button class="cipher-btn" onclick="selectCipher(6)">6. One-Time Pad</button>
-                </div>
-
-                <h2>📝 Input Text</h2>
-                <textarea id="plaintext" placeholder="Enter your message here..."></textarea>
-
-                <div id="keyInputs"></div>
-
-                <button onclick="encrypt()">🔒 ENCRYPT</button>
-                <button onclick="decrypt()">🔓 DECRYPT</button>
-            </div>
-
-            <div class="panel">
-                <h2>📤 Output</h2>
-                <div class="result" id="output">Your encrypted/decrypted text will appear here...</div>
-
-                <div class="info-box" id="cipherInfo">
-                    <h3>ℹ About Caesar Cipher</h3>
-                    <p>The Caesar cipher shifts each letter by a fixed number of positions in the alphabet. Named after Julius Caesar, who used it in his private correspondence.</p>
-                </div>
-            </div>
-        </div>
-
-        <div class="github-link">
-            <a href="https://github.com/retr0sity/cipher-master" target="_blank">
-                📁 View Source Code on GitHub
-            </a>
-        </div>
+    <div class="work">
+      <div id="alphabet" class="alphabet" aria-hidden="true"></div>
+      <div id="letters" class="letters"></div>
+      <p id="sum" aria-live="polite"></p>
     </div>
+  </div>
+  <p class="note">Everything happens in your browser, and nothing is sent anywhere. Don't use these for real secrets: apart from the one-time pad, a computer can break them quickly.</p>
+</section>
 
-    <script>
-        let currentCipher = 1;
+<section id="how" class="wrap">
+  <h2>How they work</h2>
+  <p class="lead">For the calculations, every letter is a number: A is 0, B is 1, and so on up to Z, which is 25. After Z, counting starts again at A.</p>
 
-        const cipherInfo = {
-            1: {
-                title: "Caesar Cipher",
-                desc: "The Caesar cipher shifts each letter by a fixed number of positions in the alphabet. Named after Julius Caesar, who used it in his private correspondence."
-            },
-            2: {
-                title: "Vigenère Cipher",
-                desc: "A polyalphabetic substitution cipher that uses a keyword to shift letters by different amounts. More secure than Caesar cipher as it uses multiple shift values."
-            },
-            3: {
-                title: "Affine Cipher",
-                desc: "Uses modular arithmetic with two keys: a multiplicative key 'a' and an additive key 'b'. The encryption formula is: E(x) = (ax + b) mod 26."
-            },
-            4: {
-                title: "Hill Cipher",
-                desc: "A polygraphic substitution cipher based on linear algebra. Uses matrix multiplication for encryption and the inverse matrix for decryption."
-            },
-            5: {
-                title: "Substitution Cipher",
-                desc: "Each letter of the alphabet is replaced with another letter according to a fixed substitution table. Also known as a monoalphabetic cipher."
-            },
-            6: {
-                title: "One-Time Pad (OTP)",
-                desc: "Theoretically unbreakable cipher when used correctly. Uses a random key that is at least as long as the message and is never reused."
-            }
-        };
+  <div class="step">
+    <div><h3>Caesar</h3><p>Every letter moves the same number of places. It is named after Julius Caesar, who used it in his letters. There are only 25 useful keys, so you can simply try them all.</p><button data-cipher="caesar">Try it</button></div>
+    <div><p class="label">All keys for <b>PHHW</b></p><ol class="tries" id="allKeys"></ol></div>
+  </div>
+  <div class="step">
+    <div><h3>Vigenère</h3><p>The key is a word, and each of its letters gives a different shift. The same letter in the message can become different letters, which hides how often it appears. But the word repeats, and a long message gives its length away.</p><button data-cipher="vigenere">Try it</button></div>
+    <pre>message  A T T A C K A T D A W N
+key      L E M O N L E M O N L E
+result   L X F O P V E F R N H R</pre>
+  </div>
+  <div class="step">
+    <div><h3>Affine</h3><p>Every number is multiplied by one key, and a second key is added. The first key can't be even or 13. With those, two different letters would become the same one, and nobody could tell them apart again.</p><button data-cipher="affine">Try it</button></div>
+    <pre>with 5:  A → A   N → N   five steps apart, all different
+with 2:  A → A   N → A   two letters became one</pre>
+  </div>
+  <div class="step">
+    <div><h3>Hill</h3><p>This one takes several letters at once and multiplies them by a grid of numbers. If you change one letter of the message, the whole block changes. It only works with grids that can be undone.</p><button data-cipher="hill">Try it</button></div>
+    <pre>HELP → HIAT
+HELD → HIQL   one letter changed, and both letters of its block</pre>
+  </div>
+  <div class="step">
+    <div><h3>Substitution</h3><p>Every letter has its own replacement, in any order. There are more than 400 septillion possible keys, far too many to try. Still, it is easy to break: the most common letter in a long English text is usually E.</p><button data-cipher="substitution">Try it</button></div>
+    <pre>ABCDEFGHIJKLMNOPQRSTUVWXYZ
+ZYXWVUTSRQPONMLKJIHGFEDCBA</pre>
+  </div>
+  <div class="step">
+    <div><h3>One-time pad</h3><p>It calculates like Vigenère, but the key is random, as long as the message, and used only once. Then it can't be broken, because every message of that length is equally possible. The hard part is getting such a key to the other person in secret.</p><button data-cipher="otp">Try it</button></div>
+    <pre>result   L X F O P V
+key 1    L E M O N L   gives  A T T A C K
+key 2    U T M U Y I   gives  R E T U R N</pre>
+  </div>
+</section>
 
-        function selectCipher(cipher) {
-            currentCipher = cipher;
-            document.querySelectorAll('.cipher-btn').forEach((btn, idx) => {
-                btn.classList.toggle('active', idx + 1 === cipher);
-            });
-            updateKeyInputs();
-            updateCipherInfo();
-        }
+<section id="run" class="wrap run">
+  <div>
+    <h2>Running it</h2>
+    <p>I first wrote Cipher Master as a Python program for the command line. It has the same six ciphers and only needs Python 3.</p>
+  </div>
+  <pre><code>git clone https://github.com/retr0sity/cipher-master
+cd cipher-master
+python cipher.py</code></pre>
+</section>
+</main>
 
-        function updateCipherInfo() {
-            const info = cipherInfo[currentCipher];
-            document.getElementById('cipherInfo').innerHTML = `
-                <h3>ℹ About ${info.title}</h3>
-                <p>${info.desc}</p>
-            `;
-        }
-
-        function updateKeyInputs() {
-            const container = document.getElementById('keyInputs');
-            
-            switch(currentCipher) {
-                case 1: // Caesar
-                    container.innerHTML = `
-                        <div class="key-input-section">
-                            <h3>🔑 Key (Shift Value)</h3>
-                            <input type="number" id="caesarKey" placeholder="Enter shift value (e.g., 3)" value="3" min="0" max="25">
-                        </div>
-                    `;
-                    break;
-                
-                case 2: // Vigenere
-                    container.innerHTML = `
-                        <div class="key-input-section">
-                            <h3>🔑 Keyword</h3>
-                            <input type="text" id="vigenereKey" placeholder="Enter keyword (letters only)" value="KEY">
-                        </div>
-                    `;
-                    break;
-                
-                case 3: // Affine
-                    container.innerHTML = `
-                        <div class="key-input-section">
-                            <h3>🔑 Multiplicative Key (a)</h3>
-                            <input type="number" id="affineA" placeholder="Must be coprime with 26" value="5" min="1" max="25">
-                            <h3>🔑 Additive Key (b)</h3>
-                            <input type="number" id="affineB" placeholder="Any number 0-25" value="8" min="0" max="25">
-                            <small style="color: #88ff88;">Valid 'a' values: 1,3,5,7,9,11,15,17,19,21,23,25</small>
-                        </div>
-                    `;
-                    break;
-                
-                case 4: // Hill
-                    container.innerHTML = `
-                        <div class="key-input-section">
-                            <h3>🔑 Matrix Size</h3>
-                            <input type="number" id="hillSize" value="2" min="2" max="4" onchange="generateHillMatrix()">
-                            <h3>🔑 Key Matrix</h3>
-                            <div id="hillMatrix"></div>
-                            <small style="color: #88ff88;">Only letters A-Z are kept, and X fills up the last block</small>
-                        </div>
-                    `;
-                    generateHillMatrix();
-                    break;
-                
-                case 5: // Substitution
-                    container.innerHTML = `
-                        <div class="key-input-section">
-                            <h3>🔑 Substitution Mapping</h3>
-                            <button onclick="generateRandomSubstitution()">Generate Random</button>
-                            <div class="substitution-grid" id="subGrid"></div>
-                        </div>
-                    `;
-                    generateSubstitutionGrid();
-                    break;
-                
-                case 6: // OTP
-                    container.innerHTML = `
-                        <div class="key-input-section">
-                            <h3>🔑 One-Time Pad Key</h3>
-                            <input type="text" id="otpKey" placeholder="Enter key (letters only, same length as message)" value="SECRETKEY">
-                            <small style="color: #88ff88;">For true security, key should be random and as long as message</small>
-                        </div>
-                    `;
-                    break;
-            }
-        }
-
-        function generateHillMatrix() {
-            // Someone can also type a size that the arrows do not reach
-            const size = Math.min(4, Math.max(2, parseInt(document.getElementById('hillSize').value) || 2));
-            document.getElementById('hillSize').value = size;
-            const container = document.getElementById('hillMatrix');
-            let html = '<div class="matrix-input">';
-            
-            for (let i = 0; i < size; i++) {
-                html += '<div class="matrix-row">';
-                for (let j = 0; j < size; j++) {
-                    // This key has an inverse in every size
-                    const defaultVal = i < 2 && j < 2 ? [[3, 3], [2, 5]][i][j] : (i === j) ? 1 : 0;
-                    html += `<input type="number" id="hill_${i}_${j}" value="${defaultVal}" min="0" max="25">`;
-                }
-                html += '</div>';
-            }
-            html += '</div>';
-            container.innerHTML = html;
-        }
-
-        function generateSubstitutionGrid() {
-            const container = document.getElementById('subGrid');
-            const defaultSub = 'ZYXWVUTSRQPONMLKJIHGFEDCBA'; // Reverse alphabet
-            let html = '';
-            
-            for (let i = 0; i < 26; i++) {
-                const char = String.fromCharCode(65 + i);
-                html += `
-                    <div class="sub-pair">
-                        <label>${char}→</label>
-                        <input type="text" id="sub_${char}" maxlength="1" value="${defaultSub[i]}">
-                    </div>
-                `;
-            }
-            container.innerHTML = html;
-        }
-
-        function generateRandomSubstitution() {
-            const letters = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('');
-            const shuffled = letters.sort(() => Math.random() - 0.5);
-            
-            for (let i = 0; i < 26; i++) {
-                const char = String.fromCharCode(65 + i);
-                document.getElementById(`sub_${char}`).value = shuffled[i];
-            }
-        }
-
-        // Cipher implementations
-        function caesarCipher(text, key, decrypt = false) {
-            if (decrypt) key = -key;
-            return text.split('').map(char => {
-                if (char.match(/[a-z]/i)) {
-                    const code = char.charCodeAt(0);
-                    const base = char === char.toUpperCase() ? 65 : 97;
-                    return String.fromCharCode(((code - base + key) % 26 + 26) % 26 + base);
-                }
-                return char;
-            }).join('');
-        }
-
-        function vigenereCipher(text, key, decrypt = false) {
-            if (decrypt) {
-                key = key.split('').map(c => 
-                    String.fromCharCode(((26 - (c.toUpperCase().charCodeAt(0) - 65)) % 26) + 65)
-                ).join('');
-            }
-            
-            let result = '';
-            let keyIndex = 0;
-            
-            for (let char of text) {
-                if (char.match(/[a-z]/i)) {
-                    const isUpper = char === char.toUpperCase();
-                    const base = isUpper ? 65 : 97;
-                    const keyChar = key[keyIndex % key.length].toUpperCase();
-                    const shift = keyChar.charCodeAt(0) - 65;
-                    result += String.fromCharCode(((char.charCodeAt(0) - base + shift) % 26) + base);
-                    keyIndex++;
-                } else {
-                    result += char;
-                }
-            }
-            return result;
-        }
-
-        function gcd(a, b) {
-            return b === 0 ? a : gcd(b, a % b);
-        }
-
-        function modInverse(a, m) {
-            for (let x = 1; x < m; x++) {
-                if ((a * x) % m === 1) return x;
-            }
-            return -1;
-        }
-
-        function affineCipher(text, a, b, decrypt = false) {
-            if (gcd(a, 26) !== 1) {
-                return "Error: 'a' must be coprime with 26";
-            }
-            
-            if (decrypt) {
-                const invA = modInverse(a, 26);
-                if (invA === -1) return "Error: No inverse found";
-                const newB = (-invA * b) % 26;
-                a = invA;
-                b = (newB + 26) % 26;
-            }
-            
-            return text.split('').map(char => {
-                if (char.match(/[a-z]/i)) {
-                    const isUpper = char === char.toUpperCase();
-                    const base = isUpper ? 65 : 97;
-                    const x = char.charCodeAt(0) - base;
-                    const encrypted = (a * x + b) % 26;
-                    return String.fromCharCode(encrypted + base);
-                }
-                return char;
-            }).join('');
-        }
-
-        function hillCipher(text, keyMatrix, decrypt = false) {
-            const size = keyMatrix.length;
-            text = text.toUpperCase().replace(/[^A-Z]/g, '');
-            
-            // Pad text to be divisible by matrix size
-            while (text.length % size !== 0) {
-                text += 'X';
-            }
-            
-            // Also when encrypting: without an inverse nobody could ever read the message
-            const inverse = getInverseMatrix(keyMatrix);
-            if (!inverse) return "Error: This key has no inverse, so the message could not be decrypted";
-            const matrix = decrypt ? inverse : keyMatrix;
-            
-            let result = '';
-            for (let i = 0; i < text.length; i += size) {
-                const block = text.slice(i, i + size).split('').map(c => c.charCodeAt(0) - 65);
-                const encrypted = [];
-                
-                for (let j = 0; j < size; j++) {
-                    let sum = 0;
-                    for (let k = 0; k < size; k++) {
-                        sum += matrix[j][k] * block[k];
-                    }
-                    encrypted.push(mod26(sum));
-                }
-                
-                result += encrypted.map(n => String.fromCharCode(n + 65)).join('');
-            }
-            return result;
-        }
-
-        // Like %, but never negative
-        function mod26(n) {
-            return ((n % 26) + 26) % 26;
-        }
-
-        // The matrix without one row and one column
-        function minor(matrix, row, column) {
-            return matrix.filter((_, i) => i !== row).map(r => r.filter((_, j) => j !== column));
-        }
-
-        function determinant(matrix) {
-            if (matrix.length === 0) return 1;
-            return mod26(matrix[0].reduce((sum, n, j) => sum + (j % 2 ? -1 : 1) * n * determinant(minor(matrix, 0, j)), 0));
-        }
-
-        // The inverse modulo 26, or null if there is none
-        function getInverseMatrix(matrix) {
-            const detInv = modInverse(determinant(matrix), 26);
-            if (detInv === -1) return null;
-            // The adjugate matrix has rows and columns swapped
-            return matrix.map((row, i) => row.map((_, j) =>
-                mod26(((i + j) % 2 ? -1 : 1) * determinant(minor(matrix, j, i)) * detInv)));
-        }
-
-        function substitutionCipher(text, subKey, decrypt = false) {
-            return text.split('').map(char => {
-                if (char.match(/[a-z]/i)) {
-                    const upper = char.toUpperCase();
-                    if (decrypt) {
-                        for (let [k, v] of Object.entries(subKey)) {
-                            if (v === upper) return char === char.toUpperCase() ? k : k.toLowerCase();
-                        }
-                    } else {
-                        return char === char.toUpperCase() ? subKey[upper] : subKey[upper].toLowerCase();
-                    }
-                }
-                return char;
-            }).join('');
-        }
-
-        function encrypt() {
-            const text = document.getElementById('plaintext').value;
-            if (!text) {
-                document.getElementById('output').textContent = 'Please enter text to encrypt!';
-                return;
-            }
-            
-            let result = '';
-            
-            switch(currentCipher) {
-                case 1:
-                    const caesarKey = parseInt(document.getElementById('caesarKey').value);
-                    result = caesarCipher(text, caesarKey);
-                    break;
-                    
-                case 2:
-                    const vigenereKey = document.getElementById('vigenereKey').value;
-                    if (!vigenereKey.match(/^[a-z]+$/i)) {
-                        result = 'Error: Key must contain only letters';
-                    } else {
-                        result = vigenereCipher(text, vigenereKey);
-                    }
-                    break;
-                    
-                case 3:
-                    const a = parseInt(document.getElementById('affineA').value);
-                    const b = parseInt(document.getElementById('affineB').value);
-                    result = affineCipher(text, a, b);
-                    break;
-                    
-                case 4:
-                    const size = parseInt(document.getElementById('hillSize').value);
-                    const keyMatrix = [];
-                    for (let i = 0; i < size; i++) {
-                        keyMatrix[i] = [];
-                        for (let j = 0; j < size; j++) {
-                            keyMatrix[i][j] = parseInt(document.getElementById(`hill_${i}_${j}`).value);
-                        }
-                    }
-                    result = hillCipher(text, keyMatrix);
-                    break;
-                    
-                case 5:
-                    const subKey = {};
-                    for (let i = 0; i < 26; i++) {
-                        const char = String.fromCharCode(65 + i);
-                        subKey[char] = document.getElementById(`sub_${char}`).value.toUpperCase();
-                    }
-                    result = substitutionCipher(text, subKey);
-                    break;
-                    
-                case 6:
-                    const otpKey = document.getElementById('otpKey').value;
-                    if (!otpKey.match(/^[a-z]+$/i)) {
-                        result = 'Error: Key must contain only letters';
-                    } else {
-                        result = vigenereCipher(text, otpKey); // OTP uses same logic as Vigenere
-                    }
-                    break;
-            }
-            
-            document.getElementById('output').textContent = result;
-        }
-
-        function decrypt() {
-            const text = document.getElementById('plaintext').value;
-            if (!text) {
-                document.getElementById('output').textContent = 'Please enter text to decrypt!';
-                return;
-            }
-            
-            let result = '';
-            
-            switch(currentCipher) {
-                case 1:
-                    const caesarKey = parseInt(document.getElementById('caesarKey').value);
-                    result = caesarCipher(text, caesarKey, true);
-                    break;
-                    
-                case 2:
-                    const vigenereKey = document.getElementById('vigenereKey').value;
-                    if (!vigenereKey.match(/^[a-z]+$/i)) {
-                        result = 'Error: Key must contain only letters';
-                    } else {
-                        result = vigenereCipher(text, vigenereKey, true);
-                    }
-                    break;
-                    
-                case 3:
-                    const a = parseInt(document.getElementById('affineA').value);
-                    const b = parseInt(document.getElementById('affineB').value);
-                    result = affineCipher(text, a, b, true);
-                    break;
-                    
-                case 4:
-                    const size = parseInt(document.getElementById('hillSize').value);
-                    const keyMatrix = [];
-                    for (let i = 0; i < size; i++) {
-                        keyMatrix[i] = [];
-                        for (let j = 0; j < size; j++) {
-                            keyMatrix[i][j] = parseInt(document.getElementById(`hill_${i}_${j}`).value);
-                        }
-                    }
-                    result = hillCipher(text, keyMatrix, true);
-                    break;
-                    
-                case 5:
-                    const subKey = {};
-                    for (let i = 0; i < 26; i++) {
-                        const char = String.fromCharCode(65 + i);
-                        subKey[char] = document.getElementById(`sub_${char}`).value.toUpperCase();
-                    }
-                    result = substitutionCipher(text, subKey, true);
-                    break;
-                    
-                case 6:
-                    const otpKey = document.getElementById('otpKey').value;
-                    if (!otpKey.match(/^[a-z]+$/i)) {
-                        result = 'Error: Key must contain only letters';
-                    } else {
-                        result = vigenereCipher(text, otpKey, true);
-                    }
-                    break;
-            }
-            
-            document.getElementById('output').textContent = result;
-        }
-
-        // Initialize
-        updateKeyInputs();
-        updateCipherInfo();
-
-        // Modal functions
-        function openModal() {
-            document.getElementById('infoModal').classList.add('active');
-            document.body.style.overflow = 'hidden';
-        }
-
-        function closeModal() {
-            document.getElementById('infoModal').classList.remove('active');
-            document.body.style.overflow = 'auto';
-        }
-
-        // Close modal when clicking outside
-        window.onclick = function(event) {
-            const modal = document.getElementById('infoModal');
-            if (event.target === modal) {
-                closeModal();
-            }
-        }
-
-        // Close modal with Escape key
-        document.addEventListener('keydown', function(event) {
-            if (event.key === 'Escape') {
-                closeModal();
-            }
-        });
-    </script>
+<footer class="wrap"><p>Made by <a href="https://retr0sity.github.io/">Ioannis Karkalas</a></p><p><a href="https://github.com/retr0sity/cipher-master">Read the code on GitHub</a></p></footer>
 </body>
 </html>
