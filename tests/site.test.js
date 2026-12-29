@@ -1,12 +1,8 @@
 // Tests for the web version. Run with: node --test tests/site.test.js
 const { test } = require('node:test'), assert = require('node:assert/strict');
 const fs = require('fs'), path = require('path'), vm = require('vm');
-const html = fs.readFileSync(path.join(__dirname, '../index.html'), 'utf8');
-
-const elements = {};
-const element = (id) => (elements[id] ??= { value: '', innerHTML: '', textContent: '', style: {}, classList: { add() {}, remove() {}, toggle() {} } });
-const page = vm.createContext({ window: {}, document: { getElementById: element, querySelectorAll: () => [], addEventListener() {}, body: { style: {} } } });
-vm.runInContext(html.match(/<script>([\s\S]*)<\/script>/)[1], page);
+const page = vm.createContext({});
+vm.runInContext(fs.readFileSync(path.join(__dirname, '../ciphers.js'), 'utf8'), page);
 
 const text = 'Attack at dawn, 05:30! Καλημέρα';
 const mod = (n) => ((n % 26) + 26) % 26;
@@ -45,14 +41,25 @@ test('Hill, decrypting with every valid 2x2 key', () => {
 });
 
 test('Hill, the key the page starts with can be decrypted, in every size', () => {
-  for (const [typed, size] of [[2, 2], [3, 3], [4, 4], [1, 2], [9, 4], ['', 2]]) {
-    element('hillSize').value = typed;
-    page.generateHillMatrix();
-    const numbers = [...element('hillMatrix').innerHTML.matchAll(/value="(\d+)"/g)].map((m) => Number(m[1]));
-    assert.equal(numbers.length, size * size);
-    const key = Array.from({ length: size }, (_, i) => numbers.slice(i * size, (i + 1) * size));
+  const source = fs.readFileSync(path.join(__dirname, '../page.js'), 'utf8').match(/^const startGrid = (.*);$/m)[1];
+  const startGrid = vm.runInNewContext(source);
+  for (const size of [2, 3, 4]) {
+    const key = startGrid(size);
+    assert.equal(key.flat().length, size * size);
     assert.equal(page.hillCipher(page.hillCipher('HELPLESSCATS', key), key, true), 'HELPLESSCATS');
   }
+});
+
+test('the examples in the text are right', () => {
+  const html = fs.readFileSync(path.join(__dirname, '../index.html'), 'utf8');
+  const rows = (...found) => found.forEach((row) => assert.ok(html.includes(row), row));
+  const spaced = (word) => [...word].join(' ');
+  assert.equal(page.caesarCipher('MEET', 3), 'PHHW');
+  rows('result   ' + spaced(page.vigenereCipher('ATTACKATDAWN', 'LEMON')));
+  rows('HELP → ' + page.hillCipher('HELP', [[3, 3], [2, 5]]), 'HELD → ' + page.hillCipher('HELD', [[3, 3], [2, 5]]));
+  rows('key 1    L E M O N L   gives  ' + spaced(page.vigenereCipher('LXFOPV', 'LEMONL', true)));
+  const [, key, word] = html.match(/key 2    ([A-Z ]+?)   gives  ([A-Z ]+)/);
+  assert.equal(spaced(page.vigenereCipher('LXFOPV', key.replaceAll(' ', ''), true)), word.trim());
 });
 
 test('Hill, decrypting 3x3', () => {
