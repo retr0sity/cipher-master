@@ -15,6 +15,7 @@
 <link rel="stylesheet" href="style.css">
 <script src="ciphers.js" defer></script>
 <script src="page.js" defer></script>
+<script src="https://retr0sity.github.io/stats.js" defer></script>
 </head>
 <body>
 <header class="top wrap">
@@ -31,7 +32,7 @@
 <section class="wrap">
   <p class="try">Write a message and choose a cipher. Then point at a letter below the result to see how it was calculated.</p>
   <div class="demo">
-    <div class="tabs" id="tabs" role="group" aria-label="Cipher"></div>
+    <div data-stat="Choose {name}" class="tabs" id="tabs" role="group" aria-label="Cipher"></div>
     <div class="desk">
       <div>
         <label for="message" id="messageLabel">Message</label>
@@ -42,8 +43,8 @@
         <h2 class="label" id="resultLabel">Encrypted</h2>
         <output id="result" for="message"></output>
         <div class="buttons">
-          <button class="main" id="swap">Decrypt this</button>
-          <button id="copy">Copy</button>
+          <button data-stat="Swap" class="main" id="swap">Decrypt this</button>
+          <button data-stat="Copy" id="copy">Copy</button>
         </div>
       </div>
     </div>
@@ -53,7 +54,7 @@
       <p id="sum" aria-live="polite"></p>
     </div>
   </div>
-  <p class="note">Everything happens in your browser, and nothing is sent anywhere. Don't use these for real secrets: apart from the one-time pad, a computer can break them quickly.</p>
+  <p class="note">Your messages and keys stay in your browser. Don't use these for real secrets: apart from the one-time pad, a computer can break them quickly.</p>
 </section>
 
 <section id="how" class="wrap">
@@ -61,32 +62,32 @@
   <p class="lead">For the calculations, every letter is a number: A is 0, B is 1, and so on up to Z, which is 25. After Z, counting starts again at A.</p>
 
   <div class="step">
-    <div><h3>Caesar</h3><p>Every letter moves the same number of places. It is named after Julius Caesar, who used it in his letters. There are only 25 useful keys, so you can simply try them all.</p><button data-cipher="caesar">Try it</button></div>
+    <div><h3>Caesar</h3><p>Every letter moves the same number of places. It is named after Julius Caesar, who used it in his letters. There are only 25 useful keys, so you can simply try them all.</p><button data-stat="Try {cipher}" data-cipher="caesar">Try it</button></div>
     <div><p class="label">All keys for <b>PHHW</b></p><ol class="tries" id="allKeys"></ol></div>
   </div>
   <div class="step">
-    <div><h3>Vigenère</h3><p>The key is a word, and each of its letters gives a different shift. The same letter in the message can become different letters, which hides how often it appears. But the word repeats, and a long message gives its length away.</p><button data-cipher="vigenere">Try it</button></div>
+    <div><h3>Vigenère</h3><p>The key is a word, and each of its letters gives a different shift. The same letter in the message can become different letters, which hides how often it appears. But the word repeats, and a long message gives its length away.</p><button data-stat="Try {cipher}" data-cipher="vigenere">Try it</button></div>
     <pre>message  A T T A C K A T D A W N
 key      L E M O N L E M O N L E
 result   L X F O P V E F R N H R</pre>
   </div>
   <div class="step">
-    <div><h3>Affine</h3><p>Every number is multiplied by one key, and a second key is added. The first key can't be even or 13. With those, two different letters would become the same one, and nobody could tell them apart again.</p><button data-cipher="affine">Try it</button></div>
+    <div><h3>Affine</h3><p>Every number is multiplied by one key, and a second key is added. The first key can't be even or 13. With those, two different letters would become the same one, and nobody could tell them apart again.</p><button data-stat="Try {cipher}" data-cipher="affine">Try it</button></div>
     <pre>with 5:  A → A   N → N   five steps apart, all different
 with 2:  A → A   N → A   two letters became one</pre>
   </div>
   <div class="step">
-    <div><h3>Hill</h3><p>This one takes several letters at once and multiplies them by a grid of numbers. If you change one letter of the message, the whole block changes. It only works with grids that can be undone.</p><button data-cipher="hill">Try it</button></div>
+    <div><h3>Hill</h3><p>This one takes several letters at once and multiplies them by a grid of numbers. If you change one letter of the message, the whole block changes. It only works with grids that can be undone.</p><button data-stat="Try {cipher}" data-cipher="hill">Try it</button></div>
     <pre>HELP → HIAT
 HELD → HIQL   one letter changed, and both letters of its block</pre>
   </div>
   <div class="step">
-    <div><h3>Substitution</h3><p>Every letter has its own replacement, in any order. There are more than 400 septillion possible keys, far too many to try. Still, it is easy to break: the most common letter in a long English text is usually E.</p><button data-cipher="substitution">Try it</button></div>
+    <div><h3>Substitution</h3><p>Every letter has its own replacement, in any order. There are more than 400 septillion possible keys, far too many to try. Still, it is easy to break: the most common letter in a long English text is usually E.</p><button data-stat="Try {cipher}" data-cipher="substitution">Try it</button></div>
     <pre>ABCDEFGHIJKLMNOPQRSTUVWXYZ
 ZYXWVUTSRQPONMLKJIHGFEDCBA</pre>
   </div>
   <div class="step">
-    <div><h3>One-time pad</h3><p>It calculates like Vigenère, but the key is random, as long as the message, and used only once. Then it can't be broken, because every message of that length is equally possible. The hard part is getting such a key to the other person in secret.</p><button data-cipher="otp">Try it</button></div>
+    <div><h3>One-time pad</h3><p>It calculates like Vigenère, but the key is random, as long as the message, and used only once. Then it can't be broken, because every message of that length is equally possible. The hard part is getting such a key to the other person in secret.</p><button data-stat="Try {cipher}" data-cipher="otp">Try it</button></div>
     <pre>result   L X F O P V
 key 1    L E M O N L   gives  A T T A C K
 key 2    U T M U Y I   gives  R E T U R N</pre>
@@ -104,6 +105,6 @@ python cipher.py</code></pre>
 </section>
 </main>
 
-<footer class="wrap"><p>Made by <a href="https://retr0sity.github.io/">Ioannis Karkalas</a></p><p><a href="https://github.com/retr0sity/cipher-master">Read the code on GitHub</a></p></footer>
+<footer class="wrap"><p>Made by <a href="https://retr0sity.github.io/">Ioannis Karkalas</a></p><p><a href="https://github.com/retr0sity/cipher-master">Read the code on GitHub</a> · <a href="https://retr0sity.github.io/privacy/">Privacy</a></p></footer>
 </body>
 </html>
